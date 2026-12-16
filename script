@@ -89,7 +89,7 @@ end)() then
 -- Provenance of every redzlib name used below: read from
 --   https://raw.githubusercontent.com/tlredz/Library/refs/heads/main/redz-V5-remake/main.luau
 -- (the URL from your pasted UI). Nothing here is recalled from memory.
--- Look and constants (title, subtitle, Discord card, mobile icon, black + cyan) come from your paste.
+-- Look and constants (title, subtitle, Fluent teal glass and ZyronX gradient frame) come from your paste.
 
 local HttpService = game:GetService("HttpService")
 local Players = game:GetService("Players")
@@ -106,20 +106,31 @@ local SETTINGS = {
 	-- The script itself reads and writes Khang/<name>.json, so Save/Load must use that folder.
 	SaveDir = "Khang",
 	ToggleKey = Enum.KeyCode.LeftControl,
-	Accent = Color3.fromRGB(64, 214, 222),
-	Teal = Color3.fromRGB(64, 214, 222),
-	Purple = Color3.fromRGB(150, 120, 245),
+	Accent = Color3.fromRGB(0, 255, 255),
+	Teal = Color3.fromRGB(0, 255, 255),
+	Purple = Color3.fromRGB(0, 200, 210),
 	TabWidth = 150,
 	-- Your own faded picture (an rbxassetid you have the rights to). Empty = none.
 	BackgroundImage = "",
 	-- Static numbers copied from your paste. They are not live counts.
-	Discord = {
-		Invite = "https://discord.gg/HJbtKcHAw",
-	},
 	-- LayoutOrder bands: group * GROUP_STEP + section * SECTION_STEP + element index.
 	GROUP_STEP = 1000000,
 	SECTION_STEP = 1000,
 }
+
+-- Tab icons that redzlib could not resolve by name. The ids come from the icon list in your first paste.
+local TAB_ICONS = {
+	Config = "rbxassetid://7734053495",
+	Settings = "rbxassetid://7734053495",
+	Stats = "rbxassetid://7040410130",
+	Status = "rbxassetid://7040410130",
+	Fruit = "rbxassetid://11155986081",
+	Shop = "rbxassetid://6031265976",
+	Quests = "rbxassetid://13075622619",
+	Misc = "rbxassetid://10709783577",
+	Extras = "rbxassetid://6031265976",
+}
+local DEFAULT_TAB_ICON = "rbxassetid://10709783577"
 
 -- redzlib Dropdown has no way to change its selection from code. This text is inserted just
 -- before the end of Tab:AddDropdown (locals aL, aM, aP, aQ, aR, aS, aC, aZ, X are all in scope there).
@@ -256,38 +267,38 @@ local function registerTheme(lib)
 		return
 	end
 	local theme = deepClone(base)
-	theme.Name = "KhangFluentZyron"
+	theme.Name = "KhangBlackCyan"
 
 	local c = theme.Colors
 	c.Background = ColorSequence.new({
-		ColorSequenceKeypoint.new(0, Color3.fromRGB(14, 50, 58)),
-		ColorSequenceKeypoint.new(0.5, Color3.fromRGB(10, 38, 46)),
-		ColorSequenceKeypoint.new(1, Color3.fromRGB(14, 50, 58)),
+		ColorSequenceKeypoint.new(0, Color3.fromRGB(12, 12, 14)),
+		ColorSequenceKeypoint.new(0.5, Color3.fromRGB(16, 16, 18)),
+		ColorSequenceKeypoint.new(1, Color3.fromRGB(12, 12, 14)),
 	})
 	c.Primary = SETTINGS.Teal
-	c.OnPrimary = Color3.fromRGB(170, 215, 220)
+	c.OnPrimary = Color3.fromRGB(120, 125, 130)
 	c.ScrollBar = SETTINGS.Teal
-	c.Stroke = Color3.fromRGB(26, 84, 94)
-	c.Icons = Color3.fromRGB(225, 240, 242)
+	c.Stroke = Color3.fromRGB(34, 34, 40)
+	c.Icons = Color3.fromRGB(225, 230, 232)
 	c.Link = SETTINGS.Purple
-	c.JoinButton = Color3.fromRGB(70, 90, 200)
-	c.Dialog.Background = Color3.fromRGB(12, 40, 48)
-	c.Buttons.Default = Color3.fromRGB(18, 66, 76)
-	c.Buttons.Holding = Color3.fromRGB(26, 90, 102)
-	c.Border.Default = Color3.fromRGB(40, 120, 134)
+	c.JoinButton = Color3.fromRGB(0, 130, 140)
+	c.Dialog.Background = Color3.fromRGB(16, 16, 18)
+	c.Buttons.Default = Color3.fromRGB(20, 20, 24)
+	c.Buttons.Holding = Color3.fromRGB(30, 32, 38)
+	c.Border.Default = Color3.fromRGB(0, 110, 120)
 	c.Border.Holding = SETTINGS.Teal
-	c.Text.Dark = Color3.fromRGB(210, 230, 233)
-	c.Text.Darker = Color3.fromRGB(150, 185, 190)
-	c.Slider.SliderBar = Color3.fromRGB(30, 100, 112)
-	c.Dropdown.Holder = Color3.fromRGB(12, 40, 48)
+	c.Text.Dark = Color3.fromRGB(210, 214, 218)
+	c.Text.Darker = Color3.fromRGB(150, 154, 160)
+	c.Slider.SliderBar = Color3.fromRGB(40, 70, 75)
+	c.Dropdown.Holder = Color3.fromRGB(16, 16, 18)
 
 	theme.Font.Bold = Enum.Font.GothamBold
 	theme.Font.ExtraBold = Enum.Font.GothamBlack
 	theme.Font.SliderValue = Enum.Font.GothamBold
 	theme.BackgroundTransparency = 0.1
 
-	lib.Themes.KhangFluentZyron = theme
-	lib.Default.Theme = "KhangFluentZyron"
+	lib.Themes.KhangBlackCyan = theme
+	lib.Default.Theme = "KhangBlackCyan"
 	lib.Default.TabSize = SETTINGS.TabWidth
 end
 
@@ -332,10 +343,10 @@ local function decorate(win, rw, gui)
 	}, window)
 	local gradient = newInstance("UIGradient", {
 		Color = ColorSequence.new({
-			ColorSequenceKeypoint.new(0, Color3.fromRGB(60, 200, 255)),
-			ColorSequenceKeypoint.new(0.35, Color3.fromRGB(140, 90, 255)),
-			ColorSequenceKeypoint.new(0.7, Color3.fromRGB(255, 90, 210)),
-			ColorSequenceKeypoint.new(1, Color3.fromRGB(60, 200, 255)),
+			ColorSequenceKeypoint.new(0, Color3.fromRGB(0, 255, 255)),
+			ColorSequenceKeypoint.new(0.35, Color3.fromRGB(0, 140, 160)),
+			ColorSequenceKeypoint.new(0.7, Color3.fromRGB(0, 200, 220)),
+			ColorSequenceKeypoint.new(1, Color3.fromRGB(0, 255, 255)),
 		}),
 	}, stroke)
 	table.insert(win.Connections, RunService.Heartbeat:Connect(function(dt)
@@ -358,15 +369,15 @@ local function decorate(win, rw, gui)
 			Name = "ProfileCard",
 			LayoutOrder = -2,
 			Size = UDim2.new(1, 0, 0, 44),
-			BackgroundColor3 = Color3.fromRGB(18, 66, 76),
+			BackgroundColor3 = Color3.fromRGB(20, 20, 24),
 		}, scroll)
 		newInstance("UICorner", { CornerRadius = UDim.new(0, 10) }, card)
-		newInstance("UIStroke", { Color = Color3.fromRGB(40, 120, 134), Thickness = 1 }, card)
+		newInstance("UIStroke", { Color = Color3.fromRGB(0, 110, 120), Thickness = 1 }, card)
 		local avatar = newInstance("ImageLabel", {
 			Size = UDim2.fromOffset(30, 30),
 			Position = UDim2.new(0, 7, 0.5, 0),
 			AnchorPoint = Vector2.new(0, 0.5),
-			BackgroundColor3 = Color3.fromRGB(12, 40, 48),
+			BackgroundColor3 = Color3.fromRGB(16, 16, 18),
 		}, card)
 		newInstance("UICorner", { CornerRadius = UDim.new(1, 0) }, avatar)
 		newInstance("TextLabel", {
@@ -384,10 +395,10 @@ local function decorate(win, rw, gui)
 			Position = UDim2.new(0, 44, 0, 23),
 			Size = UDim2.new(1, -50, 0, 12),
 			BackgroundTransparency = 1,
-			Text = "Khang Hub member",
+			Text = "Member",
 			TextSize = 10,
 			Font = Enum.Font.GothamMedium,
-			TextColor3 = Color3.fromRGB(150, 185, 190),
+			TextColor3 = Color3.fromRGB(150, 154, 160),
 			TextXAlignment = Enum.TextXAlignment.Left,
 		}, card)
 		task.spawn(function()
@@ -404,24 +415,24 @@ local function decorate(win, rw, gui)
 			Name = "TabSearch",
 			LayoutOrder = -1,
 			Size = UDim2.new(1, 0, 0, 26),
-			BackgroundColor3 = Color3.fromRGB(12, 44, 52),
+			BackgroundColor3 = Color3.fromRGB(18, 18, 22),
 		}, scroll)
 		newInstance("UICorner", { CornerRadius = UDim.new(0, 8) }, holder)
-		newInstance("UIStroke", { Color = Color3.fromRGB(40, 120, 134), Thickness = 1 }, holder)
+		newInstance("UIStroke", { Color = Color3.fromRGB(0, 110, 120), Thickness = 1 }, holder)
 		newInstance("ImageLabel", {
 			Size = UDim2.fromOffset(13, 13),
 			Position = UDim2.new(0, 8, 0.5, 0),
 			AnchorPoint = Vector2.new(0, 0.5),
 			BackgroundTransparency = 1,
 			Image = "rbxassetid://10734943674",
-			ImageColor3 = Color3.fromRGB(150, 185, 190),
+			ImageColor3 = Color3.fromRGB(150, 154, 160),
 		}, holder)
 		searchBox = newInstance("TextBox", {
 			Position = UDim2.new(0, 26, 0, 0),
 			Size = UDim2.new(1, -30, 1, 0),
 			BackgroundTransparency = 1,
 			PlaceholderText = "Search...",
-			PlaceholderColor3 = Color3.fromRGB(120, 160, 166),
+			PlaceholderColor3 = Color3.fromRGB(120, 124, 130),
 			Text = "",
 			ClearTextOnFocus = false,
 			TextSize = 11,
@@ -457,7 +468,7 @@ local function decorate(win, rw, gui)
 			Size = UDim2.fromOffset(62, 18),
 			Position = UDim2.new(1, -64, 0.5, 0),
 			AnchorPoint = Vector2.new(1, 0.5),
-			BackgroundColor3 = Color3.fromRGB(18, 66, 76),
+			BackgroundColor3 = Color3.fromRGB(20, 20, 24),
 			AutoButtonColor = false,
 			Text = "Config",
 			TextSize = 10,
@@ -522,20 +533,6 @@ local function buildInfoTab(win, rw, gui)
 			end)
 		end
 	end)
-
-	section("Community")
-	info:AddParagraph("Discord", SETTINGS.Discord.Invite)
-	info:AddButton({
-		Name = "Copy Discord invite",
-		Callback = function()
-			if setclipboard then
-				setclipboard(SETTINGS.Discord.Invite)
-				win.Notify({ Title = "Copied", Content = SETTINGS.Discord.Invite })
-			else
-				win.Notify({ Title = "Copy", Content = "setclipboard is not available in this executor." })
-			end
-		end,
-	})
 
 	section("Credits")
 	info:AddParagraph("Khang Hub", "Hub by Khang.\nUI: redzlib by tlredz, look inspired by Fluent and ZyronX UI Library (Hypol-X).")
@@ -771,9 +768,11 @@ function UI.CreateWindow(cfg)
 						end
 					end
 				end
+				ctl.Values = c.Values or {}
 				ctl.SetValues = function(list)
 					if type(list) == "table" then
 						raw:NewOptions(list)
+						ctl.Values = list
 					end
 				end
 				getValue = function()
@@ -920,10 +919,7 @@ function UI.CreateWindow(cfg)
 	win.AddTab = function(a, b)
 		local c = selfless(a, b) or {}
 		local name = str(c.Name or c.Title)
-		local icon = nil
-		if type(c.Icon) == "string" then
-			icon = c.Icon
-		end
+		local icon = TAB_ICONS[name] or (type(c.Icon) == "string" and c.Icon) or DEFAULT_TAB_ICON
 
 		local tab = { name = name, subN = 0, layout = nil }
 		tab.rt = rw:MakeTab({ Title = name, Icon = icon })
@@ -2683,7 +2679,7 @@ return UI
 						tbl8 = {
 							DodgeMobs = true,
 							NoHold = false,
-							QuestMode = "Triple",
+							QuestMode = "Single",
 							TweenSpeed = 350,
 							BoatSpeed = 350,
 							FastAttack = true,
@@ -4783,13 +4779,7 @@ return UI
 
 							local v = tbl24.Offsets[arg]
 
-							if not getgenv().__KhBfFruitShot then
-								if str ~= "Blox Fruit" then
-									return math.max(tbl8.FarmY, v + 5)
-								end
-							end
-
-							return math.clamp(v + 6, 10, 20)
+							return math.max(tbl8.FarmY, v + 5) -- the Farm Position Y slider now applies to every weapon
 						end,
 						WatchMob = function(arg)
 							if tbl8.DodgeMobs then
@@ -51188,15 +51178,6 @@ end)
 
 				table.sort(tbl23)
 
-				khangHub.Add(v16, "Dropdown", {
-					Name = "Quest Mode",
-					Vietnamese = "Kiểu Nhiệm Vụ",
-					Desc = "Triple skips the quest wait",
-					Flag = "ZFQuestMode",
-					Options = { "Triple", "Double", "Single" },
-					Default = "Triple",
-					Callback = khangHub.Set(tbl8, "QuestMode"),
-				})
 
 				local add = khangHub.Add
 
@@ -51460,6 +51441,106 @@ end)
 					Callback = khangHub.Set(tbl22, "On"),
 				})
 			end
+
+do
+	-- Extras: one-click purchases and crafts. Every call is copied from the file you sent (CommF_ with literal arguments).
+	local remotes = game:GetService("ReplicatedStorage"):WaitForChild("Remotes", 10)
+	local CommF = remotes and remotes:WaitForChild("CommF_", 10)
+	local tab = v11:AddTab({ Name = "Extras" })
+	local function button(section, name, fn)
+		khangHub.Button(section, name, name, nil, function()
+			if not CommF then
+				khangHub.Notify(name, "CommF_ remote not found")
+				return
+			end
+			task.spawn(function()
+				local ok, err = pcall(fn)
+				khangHub.Notify(name, ok and "Sent" or tostring(err))
+			end)
+		end)
+	end
+	do
+		local section = tab:AddSection({ Name = "Swords & Guns", Desc = "Weapons from dealers", Icon = "tag" })
+		button(section, "Buy Legendary Sword", function() CommF:InvokeServer("LegendarySwordDealer", "1"); CommF:InvokeServer("LegendarySwordDealer", "2"); CommF:InvokeServer("LegendarySwordDealer", "3") end)
+		button(section, "Buy True Triple Katana Sword", function() CommF:InvokeServer("MysteriousMan", "2") end)
+		button(section, "Buy Swordsman Hat", function() CommF:InvokeServer("BuyItem", "Swordsman Hat") end)
+		button(section, "Buy Bizarre Rifle", function() CommF:InvokeServer("Ectoplasm", "Buy", 1) end)
+		button(section, "Buy Cutlass", function() CommF:InvokeServer("BuyItem", "Cutlass") end)
+		button(section, "Buy Katana", function() CommF:InvokeServer("BuyItem", "Katana") end)
+		button(section, "Buy Iron Mace", function() CommF:InvokeServer("BuyItem", "Iron Mace") end)
+		button(section, "Buy Duel Katana", function() CommF:InvokeServer("BuyItem", "Duel Katana") end)
+		button(section, "Buy Triple Katana", function() CommF:InvokeServer("BuyItem", "Triple Katana") end)
+		button(section, "Buy Pipe", function() CommF:InvokeServer("BuyItem", "Pipe") end)
+		button(section, "Buy Dual-Headed Blade", function() CommF:InvokeServer("BuyItem", "Dual-Headed Blade") end)
+		button(section, "Buy Bisento", function() CommF:InvokeServer("BuyItem", "Bisento") end)
+		button(section, "Buy Soul Cane", function() CommF:InvokeServer("BuyItem", "Soul Cane") end)
+		button(section, "Buy Slingshot", function() CommF:InvokeServer("BuyItem", "Slingshot") end)
+		button(section, "Buy Musket", function() CommF:InvokeServer("BuyItem", "Musket") end)
+		button(section, "Buy Dual Flintlock", function() CommF:InvokeServer("BuyItem", "Dual Flintlock") end)
+		button(section, "Buy Flintlock", function() CommF:InvokeServer("BuyItem", "Flintlock") end)
+		button(section, "Buy Refined Flintlock", function() CommF:InvokeServer("BuyItem", "Refined Flintlock") end)
+		button(section, "Buy Cannon", function() CommF:InvokeServer("BuyItem", "Cannon") end)
+		button(section, "Buy Kabucha", function() CommF:InvokeServer("BlackbeardReward", "Slingshot", "2") end)
+	end
+	do
+		local section = tab:AddSection({ Name = "Fighting Styles", Desc = "One-click styles", Icon = "tag" })
+		button(section, "Buy Black Leg", function() CommF:InvokeServer("BuyBlackLeg") end)
+		button(section, "Buy Electro", function() CommF:InvokeServer("BuyElectro") end)
+		button(section, "Buy Fishman Karate", function() CommF:InvokeServer("BuyFishmanKarate") end)
+		button(section, "Buy DragonClaw", function() CommF:InvokeServer("BlackbeardReward", "DragonClaw", "2") end)
+		button(section, "Buy Superhuman", function() CommF:InvokeServer("BuySuperhuman") end)
+		button(section, "Buy Death Step", function() CommF:InvokeServer("BuyDeathStep") end)
+		button(section, "Buy Sharkman Karate", function() CommF:InvokeServer("BuySharkmanKarate") end)
+		button(section, "Buy ElectricClaw", function() CommF:InvokeServer("BuyElectricClaw") end)
+		button(section, "Buy DragonTalon", function() CommF:InvokeServer("BuyDragonTalon") end)
+		button(section, "Buy Godhuman", function() CommF:InvokeServer("BuyGodhuman") end)
+		button(section, "Buy SanguineArt", function() CommF:InvokeServer("BuySanguineArt") end)
+	end
+	do
+		local section = tab:AddSection({ Name = "Haki & Abilities", Desc = "Buso, Geppo, Soru, Ken", Icon = "tag" })
+		button(section, "Buy Buso Colors", function() CommF:InvokeServer("ColorsDealer", "2") end)
+		button(section, "Buy Buso", function() CommF:InvokeServer("BuyHaki", "Buso") end)
+		button(section, "Buy Geppo", function() CommF:InvokeServer("BuyHaki", "Geppo") end)
+		button(section, "Buy Soru", function() CommF:InvokeServer("BuyHaki", "Soru") end)
+		button(section, "Buy Ken", function() CommF:InvokeServer("KenTalk", "Buy") end)
+	end
+	do
+		local section = tab:AddSection({ Name = "Accessories", Desc = "Hats, capes, rings, chips", Icon = "tag" })
+		button(section, "Buy Spy", function() CommF:InvokeServer("InfoLeviathan", "2") end)
+		button(section, "Buy Microchip Law", function() CommF:InvokeServer("BlackbeardReward", "Microchip", "2") end)
+		button(section, "Buy Tomoe Ring", function() CommF:InvokeServer("BuyItem", "Tomoe Ring") end)
+		button(section, "Buy Black Cape", function() CommF:InvokeServer("BuyItem", "Black Cape") end)
+		button(section, "Buy Ghoul Mask", function() CommF:InvokeServer("Ectoplasm", "Buy", 2) end)
+	end
+	do
+		local section = tab:AddSection({ Name = "Race & Stats", Desc = "Races and resets", Icon = "tag" })
+		button(section, "Buy Refund Stats", function() CommF:InvokeServer("BlackbeardReward", "Refund", "2") end)
+		button(section, "Buy Reroll Race", function() CommF:InvokeServer("BlackbeardReward", "Reroll", "2") end)
+		button(section, "Buy Ghoul Race", function() CommF:InvokeServer("Ectoplasm", " Change", 4) end)
+		button(section, "Buy Cyborg Race (2.5k)", function() CommF:InvokeServer("CyborgTrainer", " Buy") end)
+	end
+	do
+		local section = tab:AddSection({ Name = "Travel", Desc = "Switch sea", Icon = "tag" })
+		button(section, "Travel East Blue (World 1)", function() CommF:InvokeServer("TravelMain") end)
+		button(section, "Travel Dressrosa (World 2)", function() CommF:InvokeServer("TravelDressrosa") end)
+		button(section, "Travel Zou (World 3)", function() CommF:InvokeServer("TravelZou") end)
+	end
+	do
+		local section = tab:AddSection({ Name = "Crafting", Desc = "Craft items", Icon = "tag" })
+		button(section, "Craft Dragonheart", function() CommF:InvokeServer(unpack({"CraftItem", "Craft", "Dragonheart"})) end)
+		button(section, "Craft Dragonstorm", function() CommF:InvokeServer(unpack({"CraftItem", "Craft", "Dragonstorm"})) end)
+		button(section, "Craft Dino Hood", function() CommF:InvokeServer(unpack({"CraftItem", "Craft", "DinoHood"})) end)
+		button(section, "Craft T-Rex Skull", function() CommF:InvokeServer(unpack({"CraftItem", "Craft", "TRexSkull"})) end)
+		button(section, "Craft SharkTooth", function() CommF:InvokeServer(unpack({"CraftItem", "Craft", "SharkTooth"})) end)
+		button(section, "Craft TerrorJaw", function() CommF:InvokeServer(unpack({"CraftItem", "Craft", "TerrorJaw"})) end)
+		button(section, "Craft SharkAnchor", function() CommF:InvokeServer(unpack({"CraftItem", "Craft", "SharkAnchor"})) end)
+		button(section, "Craft LeviathanCrown", function() CommF:InvokeServer(unpack({"CraftItem", "Craft", "LeviathanCrown"})) end)
+		button(section, "Craft LeviathanShield", function() CommF:InvokeServer(unpack({"CraftItem", "Craft", "LeviathanShield"})) end)
+		button(section, "Craft LeviathanBoat", function() CommF:InvokeServer(unpack({"CraftItem", "Craft", "LeviathanBoat"})) end)
+		button(section, "Craft LegendaryScroll", function() CommF:InvokeServer(unpack({"CraftItem", "Craft", "LegendaryScroll"})) end)
+		button(section, "Craft MythicalScroll", function() CommF:InvokeServer(unpack({"CraftItem", "Craft", "MythicalScroll"})) end)
+	end
+end
 
 			do
 				local v = v11:AddTab({ Name = "Settings" }):AddSection({ Name = "Config", Desc = "One shared config", Icon = "settings" })
@@ -57524,32 +57605,6 @@ end)
 				local addTab = v11.AddTab
 				local tbl25 = { Name = "Sea" }
 				local v19 = ipairs
-				local v20 = addTab(v11, tbl25):AddSubTab("Event"):AddSection({ Name = "Recommend", Desc = "Best setup for sea events", Icon = "crown" })
-
-				for _, v21 in v19({ "Info", "Accessory", "Top", "Weapon", "Wanted", "Stats", "Zone" }) do
-					recommend.Labels[v21] = v20:AddLabel("...")
-				end
-
-				khangHub.Button(v20, "Refresh", "Làm Mới", "Read inventory again", recommend.Refresh)
-
-				khangHub.Button(v20, "Wear Accessory", "Đeo Phụ Kiện", "Puts on the suggested accessory", function()
-					if recommend.Best then
-						khangHub.Invoke("LoadItem", recommend.Best)
-					end
-				end)
-
-				khangHub.Button(v20, "Spend Points", "Cộng Điểm", "Free points go in the suggested order", recommend.Spend)
-
-				khangHub.Button(v20, "Use Zone", "Dùng Vùng Này", "Sets the sea event zone", function()
-					if recommend.Picked then
-						if v11.Flags.SeaZone then
-							v11.Flags.SeaZone.Set(recommend.Picked.Zone)
-						end
-					end
-				end)
-
-				table.insert(v11.Connections, game:GetService("RunService").Heartbeat:Connect(function()local Y,f=pairs, recommend .Texts;for V,T in Y(f)do  recommend .Labels[V].Text=T; recommend .Texts[V]=nil;end;end))
-				khangHub.Every(60, recommend.Refresh)
 			end
 
 			do
