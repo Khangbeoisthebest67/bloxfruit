@@ -1,32 +1,4 @@
--- ═════════════ Khang Kaitun config ═════════════
--- To change it, set getgenv().KhangKaitun in your loader BEFORE loading this file (see kaitun_loader.lua).
--- true = turn it on, false = turn it off, nil (leave out) = do not touch it.
-getgenv().KhangKaitun = getgenv().KhangKaitun or {
-	Enabled = false,
 
-	Weapon = "Melee", -- Melee, Sword, Blox Fruit or Gun
-	Level = true, -- level farm all the way (the engine travels to Sea 2 and Sea 3 by level)
-	FruitFind = true, -- when a fruit exists in the server, go and take it before leveling
-	StoreFruit = true,
-	RandomFruit = false,
-	Stats = true,
-	BlackScreen = false,
-
-	Sea2 = true,
-	Sea3 = true,
-	RaceV2V3 = true,
-	Ghoul = false,
-	Cyborg = false,
-	OneClickV4 = false,
-
-	CastleRaid = true, -- Pirates attack Castle on the Sea (Sea 3)
-	Factory = true, -- factory core (Sea 2)
-	EliteHunter = false,
-	Raid = false,
-	AllBosses = false,
-	Chests = false,
-	Berries = false,
-}
 
 if (function()
 	if typeof(game) == "Instance" then
