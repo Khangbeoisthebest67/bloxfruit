@@ -864,18 +864,37 @@ function UI.CreateWindow(cfg)
 		end
 		sec.AddLabel = function(_, text)
 			sec.n = sec.n + 1
-			local para = tab.rt:AddParagraph("", str(text))
+			local function short(t)
+				return #t <= 72 and not string.find(t, "\n", 1, true)
+			end
+			local first = str(text)
+			local para
+			if short(first) then
+				para = tab.rt:AddParagraph(first, "")
+			else
+				para = tab.rt:AddParagraph("", first)
+			end
 			place(tab, para, base + sec.n)
 			return setmetatable({}, {
 				__index = function(_, k)
 					if k == "Text" then
+						if para.TITLE_LABEL.Text ~= "" then
+							return para.TITLE_LABEL.Text
+						end
 						return para.DESCRIPTION_LABEL.Text
 					end
 					return nil
 				end,
 				__newindex = function(_, k, v)
 					if k == "Text" then
-						para.DESCRIPTION_LABEL.Text = str(v)
+						local t = str(v)
+						if short(t) then
+							para.TITLE_LABEL.Text = t
+							para.DESCRIPTION_LABEL.Text = ""
+						else
+							para.TITLE_LABEL.Text = ""
+							para.DESCRIPTION_LABEL.Text = t
+						end
 					end
 				end,
 			})
@@ -902,9 +921,13 @@ function UI.CreateWindow(cfg)
 
 		group.AddSection = function(_, scfg)
 			scfg = scfg or {}
-			banner()
-			group.secN = group.secN + 1
 			local sname = str(scfg.Name or scfg.Title)
+			if idx > 0 and not group.bannerDone and string.lower(sname) == string.lower(subName) then
+				group.bannerDone = true -- the section header already says it
+			else
+				banner()
+			end
+			group.secN = group.secN + 1
 			local base = idx * SETTINGS.GROUP_STEP + group.secN * SETTINGS.SECTION_STEP
 			local h = tab.rt:AddSection(sname)
 			place(tab, h, base)
@@ -30516,11 +30539,6 @@ return UI
 												{ "Hunt", "Attack style and start", "crosshair" },
 												{ "Boat", "Speed, rough sea, repair", "globe" },
 												{ "Kitsune", "Kitsune island and Blue Moon", "eye" },
-												{
-													"Recommend",
-													"Best setup for sea events",
-													"crown",
-												},
 											},
 										},
 										{
@@ -30555,10 +30573,16 @@ return UI
 									Sections = {
 										{ "PvP", "Aim, aura, skills", "crosshair" },
 										{ "Movement", "Speed, water, noclip", "crosshair" },
+									},
+								},
+								{
+									Name = "ESP",
+									Title = "ESP & Team",
+									Desc = "ESP and team switch",
+									Icon = "eye",
+									Sections = {
 										{ "ESP", "See through the map", "eye" },
 										{ "Team", "Pirates or Marines", "user" },
-										{ "Utility", "AFK, rejoin, screen", "settings" },
-										{ "Menus", "Game menus anywhere", "tag" },
 									},
 								},
 								{ Name = "Travel", Desc = "Seas, islands, NPCs", Icon = "globe" },
@@ -30599,7 +30623,8 @@ return UI
 									Sections = {
 										{ "Settings", "Language, device, display", "settings" },
 										{ "Config", "Save, load, share", "settings" },
-										{ "Support", "Report a problem", "message-circle" },
+										{ "Utility", "AFK, rejoin, screen", "settings" },
+										{ "Menus", "Game menus anywhere", "tag" },
 									},
 								},
 							},
@@ -30634,6 +30659,14 @@ return UI
 								["Race/Draco"] = "Prehistoric//Draco",
 								["Event/Dojo"] = "Prehistoric//Dojo",
 								["Items/Craft/Prehistoric"] = "Prehistoric//Crafts",
+								["Player/ESP/ESP"] = "ESP//ESP",
+								["Player/ESP"] = "ESP//ESP",
+								["Player/Team/Team"] = "ESP//Team",
+								["Player/Team"] = "ESP//Team",
+								["Player/Utility/Utility"] = "Settings//Utility",
+								["Player/Utility"] = "Settings//Utility",
+								["Player/Menus/Menus"] = "Settings//Menus",
+								["Player/Menus"] = "Settings//Menus",
 							},
 							Moves = {
 								["Auto All Bosses"] = "Boss//Boss",
@@ -51443,10 +51476,9 @@ end)
 			end
 
 do
-	-- Extras: one-click purchases and crafts. Every call is copied from the file you sent (CommF_ with literal arguments).
+	-- Purchases and crafts the engine did not have, placed in the tab where each belongs. Calls copied from the file you sent.
 	local remotes = game:GetService("ReplicatedStorage"):WaitForChild("Remotes", 10)
 	local CommF = remotes and remotes:WaitForChild("CommF_", 10)
-	local tab = v11:AddTab({ Name = "Extras" })
 	local function button(section, name, fn)
 		khangHub.Button(section, name, name, nil, function()
 			if not CommF then
@@ -51459,86 +51491,40 @@ do
 			end)
 		end)
 	end
+	local items = v11:AddTab({ Name = "Items" })
 	do
-		local section = tab:AddSection({ Name = "Swords & Guns", Desc = "Weapons from dealers", Icon = "tag" })
-		button(section, "Buy Legendary Sword", function() CommF:InvokeServer("LegendarySwordDealer", "1"); CommF:InvokeServer("LegendarySwordDealer", "2"); CommF:InvokeServer("LegendarySwordDealer", "3") end)
-		button(section, "Buy True Triple Katana Sword", function() CommF:InvokeServer("MysteriousMan", "2") end)
-		button(section, "Buy Swordsman Hat", function() CommF:InvokeServer("BuyItem", "Swordsman Hat") end)
-		button(section, "Buy Bizarre Rifle", function() CommF:InvokeServer("Ectoplasm", "Buy", 1) end)
-		button(section, "Buy Cutlass", function() CommF:InvokeServer("BuyItem", "Cutlass") end)
-		button(section, "Buy Katana", function() CommF:InvokeServer("BuyItem", "Katana") end)
-		button(section, "Buy Iron Mace", function() CommF:InvokeServer("BuyItem", "Iron Mace") end)
+		local section = items:AddSubTab("Swords"):AddSection({ Name = "Sword Shop" })
 		button(section, "Buy Duel Katana", function() CommF:InvokeServer("BuyItem", "Duel Katana") end)
-		button(section, "Buy Triple Katana", function() CommF:InvokeServer("BuyItem", "Triple Katana") end)
-		button(section, "Buy Pipe", function() CommF:InvokeServer("BuyItem", "Pipe") end)
-		button(section, "Buy Dual-Headed Blade", function() CommF:InvokeServer("BuyItem", "Dual-Headed Blade") end)
-		button(section, "Buy Bisento", function() CommF:InvokeServer("BuyItem", "Bisento") end)
-		button(section, "Buy Soul Cane", function() CommF:InvokeServer("BuyItem", "Soul Cane") end)
-		button(section, "Buy Slingshot", function() CommF:InvokeServer("BuyItem", "Slingshot") end)
-		button(section, "Buy Musket", function() CommF:InvokeServer("BuyItem", "Musket") end)
-		button(section, "Buy Dual Flintlock", function() CommF:InvokeServer("BuyItem", "Dual Flintlock") end)
-		button(section, "Buy Flintlock", function() CommF:InvokeServer("BuyItem", "Flintlock") end)
+	end
+	do
+		local section = items:AddSubTab("Guns"):AddSection({ Name = "Gun Shop" })
 		button(section, "Buy Refined Flintlock", function() CommF:InvokeServer("BuyItem", "Refined Flintlock") end)
-		button(section, "Buy Cannon", function() CommF:InvokeServer("BuyItem", "Cannon") end)
-		button(section, "Buy Kabucha", function() CommF:InvokeServer("BlackbeardReward", "Slingshot", "2") end)
 	end
 	do
-		local section = tab:AddSection({ Name = "Fighting Styles", Desc = "One-click styles", Icon = "tag" })
-		button(section, "Buy Black Leg", function() CommF:InvokeServer("BuyBlackLeg") end)
-		button(section, "Buy Electro", function() CommF:InvokeServer("BuyElectro") end)
-		button(section, "Buy Fishman Karate", function() CommF:InvokeServer("BuyFishmanKarate") end)
-		button(section, "Buy DragonClaw", function() CommF:InvokeServer("BlackbeardReward", "DragonClaw", "2") end)
-		button(section, "Buy Superhuman", function() CommF:InvokeServer("BuySuperhuman") end)
-		button(section, "Buy Death Step", function() CommF:InvokeServer("BuyDeathStep") end)
-		button(section, "Buy Sharkman Karate", function() CommF:InvokeServer("BuySharkmanKarate") end)
-		button(section, "Buy ElectricClaw", function() CommF:InvokeServer("BuyElectricClaw") end)
-		button(section, "Buy DragonTalon", function() CommF:InvokeServer("BuyDragonTalon") end)
-		button(section, "Buy Godhuman", function() CommF:InvokeServer("BuyGodhuman") end)
-		button(section, "Buy SanguineArt", function() CommF:InvokeServer("BuySanguineArt") end)
+		local section = items:AddSubTab("Craft"):AddSection({ Name = "Scrolls" })
+		button(section, "Craft LegendaryScroll", function() CommF:InvokeServer(unpack({"CraftItem", "Craft", "LegendaryScroll"})) end)
+		button(section, "Craft MythicalScroll", function() CommF:InvokeServer(unpack({"CraftItem", "Craft", "MythicalScroll"})) end)
 	end
 	do
-		local section = tab:AddSection({ Name = "Haki & Abilities", Desc = "Buso, Geppo, Soru, Ken", Icon = "tag" })
-		button(section, "Buy Buso Colors", function() CommF:InvokeServer("ColorsDealer", "2") end)
-		button(section, "Buy Buso", function() CommF:InvokeServer("BuyHaki", "Buso") end)
-		button(section, "Buy Geppo", function() CommF:InvokeServer("BuyHaki", "Geppo") end)
-		button(section, "Buy Soru", function() CommF:InvokeServer("BuyHaki", "Soru") end)
-		button(section, "Buy Ken", function() CommF:InvokeServer("KenTalk", "Buy") end)
+		local section = items:AddSubTab("Craft"):AddSection({ Name = "Leviathan" })
+		button(section, "Craft LeviathanCrown", function() CommF:InvokeServer(unpack({"CraftItem", "Craft", "LeviathanCrown"})) end)
+		button(section, "Craft LeviathanShield", function() CommF:InvokeServer(unpack({"CraftItem", "Craft", "LeviathanShield"})) end)
+		button(section, "Craft LeviathanBoat", function() CommF:InvokeServer(unpack({"CraftItem", "Craft", "LeviathanBoat"})) end)
+		button(section, "Craft SharkTooth", function() CommF:InvokeServer(unpack({"CraftItem", "Craft", "SharkTooth"})) end)
+		button(section, "Craft TerrorJaw", function() CommF:InvokeServer(unpack({"CraftItem", "Craft", "TerrorJaw"})) end)
+		button(section, "Craft SharkAnchor", function() CommF:InvokeServer(unpack({"CraftItem", "Craft", "SharkAnchor"})) end)
 	end
 	do
-		local section = tab:AddSection({ Name = "Accessories", Desc = "Hats, capes, rings, chips", Icon = "tag" })
-		button(section, "Buy Spy", function() CommF:InvokeServer("InfoLeviathan", "2") end)
-		button(section, "Buy Microchip Law", function() CommF:InvokeServer("BlackbeardReward", "Microchip", "2") end)
-		button(section, "Buy Tomoe Ring", function() CommF:InvokeServer("BuyItem", "Tomoe Ring") end)
-		button(section, "Buy Black Cape", function() CommF:InvokeServer("BuyItem", "Black Cape") end)
-		button(section, "Buy Ghoul Mask", function() CommF:InvokeServer("Ectoplasm", "Buy", 2) end)
-	end
-	do
-		local section = tab:AddSection({ Name = "Race & Stats", Desc = "Races and resets", Icon = "tag" })
-		button(section, "Buy Refund Stats", function() CommF:InvokeServer("BlackbeardReward", "Refund", "2") end)
-		button(section, "Buy Reroll Race", function() CommF:InvokeServer("BlackbeardReward", "Reroll", "2") end)
-		button(section, "Buy Ghoul Race", function() CommF:InvokeServer("Ectoplasm", " Change", 4) end)
-		button(section, "Buy Cyborg Race (2.5k)", function() CommF:InvokeServer("CyborgTrainer", " Buy") end)
-	end
-	do
-		local section = tab:AddSection({ Name = "Travel", Desc = "Switch sea", Icon = "tag" })
-		button(section, "Travel East Blue (World 1)", function() CommF:InvokeServer("TravelMain") end)
-		button(section, "Travel Dressrosa (World 2)", function() CommF:InvokeServer("TravelDressrosa") end)
-		button(section, "Travel Zou (World 3)", function() CommF:InvokeServer("TravelZou") end)
-	end
-	do
-		local section = tab:AddSection({ Name = "Crafting", Desc = "Craft items", Icon = "tag" })
+		local section = items:AddSubTab("Craft"):AddSection({ Name = "Prehistoric" })
 		button(section, "Craft Dragonheart", function() CommF:InvokeServer(unpack({"CraftItem", "Craft", "Dragonheart"})) end)
 		button(section, "Craft Dragonstorm", function() CommF:InvokeServer(unpack({"CraftItem", "Craft", "Dragonstorm"})) end)
 		button(section, "Craft Dino Hood", function() CommF:InvokeServer(unpack({"CraftItem", "Craft", "DinoHood"})) end)
 		button(section, "Craft T-Rex Skull", function() CommF:InvokeServer(unpack({"CraftItem", "Craft", "TRexSkull"})) end)
-		button(section, "Craft SharkTooth", function() CommF:InvokeServer(unpack({"CraftItem", "Craft", "SharkTooth"})) end)
-		button(section, "Craft TerrorJaw", function() CommF:InvokeServer(unpack({"CraftItem", "Craft", "TerrorJaw"})) end)
-		button(section, "Craft SharkAnchor", function() CommF:InvokeServer(unpack({"CraftItem", "Craft", "SharkAnchor"})) end)
-		button(section, "Craft LeviathanCrown", function() CommF:InvokeServer(unpack({"CraftItem", "Craft", "LeviathanCrown"})) end)
-		button(section, "Craft LeviathanShield", function() CommF:InvokeServer(unpack({"CraftItem", "Craft", "LeviathanShield"})) end)
-		button(section, "Craft LeviathanBoat", function() CommF:InvokeServer(unpack({"CraftItem", "Craft", "LeviathanBoat"})) end)
-		button(section, "Craft LegendaryScroll", function() CommF:InvokeServer(unpack({"CraftItem", "Craft", "LegendaryScroll"})) end)
-		button(section, "Craft MythicalScroll", function() CommF:InvokeServer(unpack({"CraftItem", "Craft", "MythicalScroll"})) end)
+	end
+	do
+		local section = v11:AddTab({ Name = "Race" }):AddSection({ Name = "Obtain" })
+		button(section, "Buy Ghoul Race", function() CommF:InvokeServer("Ectoplasm", " Change", 4) end)
+		button(section, "Buy Cyborg Race (2.5k)", function() CommF:InvokeServer("CyborgTrainer", " Buy") end)
 	end
 end
 
