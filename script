@@ -1,3 +1,33 @@
+-- ═════════════ Khang Kaitun config ═════════════
+-- To change it, set getgenv().KhangKaitun in your loader BEFORE loading this file (see kaitun_loader.lua).
+-- true = turn it on, false = turn it off, nil (leave out) = do not touch it.
+getgenv().KhangKaitun = getgenv().KhangKaitun or {
+	Enabled = false,
+
+	Weapon = "Melee", -- Melee, Sword, Blox Fruit or Gun
+	Level = true, -- level farm all the way (the engine travels to Sea 2 and Sea 3 by level)
+	FruitFind = true, -- when a fruit exists in the server, go and take it before leveling
+	StoreFruit = true,
+	RandomFruit = false,
+	Stats = true,
+	BlackScreen = false,
+
+	Sea2 = true,
+	Sea3 = true,
+	RaceV2V3 = true,
+	Ghoul = false,
+	Cyborg = false,
+	OneClickV4 = false,
+
+	CastleRaid = true, -- Pirates attack Castle on the Sea (Sea 3)
+	Factory = true, -- factory core (Sea 2)
+	EliteHunter = false,
+	Raid = false,
+	AllBosses = false,
+	Chests = false,
+	Berries = false,
+}
+
 if (function()
 	if typeof(game) == "Instance" then
 		if typeof(workspace) == "Instance" then
@@ -51526,6 +51556,181 @@ do
 		button(section, "Buy Ghoul Race", function() CommF:InvokeServer("Ectoplasm", " Change", 4) end)
 		button(section, "Buy Cyborg Race (2.5k)", function() CommF:InvokeServer("CyborgTrainer", " Buy") end)
 	end
+end
+
+do
+	-- Kaitun: reads getgenv().KhangKaitun (table at the top of this file) and keeps the matching engine autos on.
+	-- The engine's own stack decides the order between autos; this only turns them on and keeps them on.
+	local K = getgenv().KhangKaitun
+	if type(K) == "table" and K.Enabled == true then
+		local CollectionService = game:GetService("CollectionService")
+		local function say(message)
+			warn("[Kaitun] " .. message)
+		end
+
+		for _, key in ipairs({ "Team", "GetItems", "BuyHaki", "Godhuman", "CDK", "TTK", "Saber" }) do
+			if K[key] ~= nil then
+				say(key .. " is not available in this build and is ignored.")
+			end
+		end
+
+		local function setFlag(name, value)
+			local control = v11.Flags[name]
+			if control and control.Value ~= value then
+				pcall(control.Set, value)
+			end
+		end
+
+		-- autos made by khangHub.AddAuto are found by display name in the engine's stack
+		local function setAuto(name, value)
+			for _, entry in ipairs(khangHub.Stack.Entries) do
+				local options = entry.Options
+				local control = entry.Row and entry.Row.Control
+				if options and options.Name == name and control then
+					if control.Value ~= value then
+						pcall(control.Set, value)
+					end
+					return
+				end
+			end
+			say("auto not found: " .. name)
+		end
+
+		local AUTOS = {
+			{ "Sea2", "Auto Unlock Sea 2" },
+			{ "Sea3", "Auto Unlock Sea 3" },
+			{ "RaceV2V3", "Auto Race V2 V3" },
+			{ "Ghoul", "Auto Get Ghoul" },
+			{ "Cyborg", "Auto Get Cyborg" },
+			{ "OneClickV4", "One Click Kaitun V4" },
+			{ "CastleRaid", "Auto Castle Raid" },
+			{ "Factory", "Auto Factory" },
+			{ "EliteHunter", "Auto Elite Hunter" },
+			{ "Raid", "Auto Raid" },
+			{ "AllBosses", "Auto All Bosses" },
+			{ "Chests", "Auto Chest" },
+			{ "Berries", "Auto Berry" },
+		}
+
+		-- world fruits are the instances tagged "Fruit" (the tag the engine's own finder uses)
+		local function fruitSpawned()
+			local ok, list = pcall(CollectionService.GetTagged, CollectionService, "Fruit")
+			return ok and #list > 0
+		end
+
+		local function pickAllFruits()
+			local pick = v11.Flags.FruitPick
+			if pick and type(pick.Values) == "table" then
+				local all = {}
+				for _, name in ipairs(pick.Values) do
+					if name ~= "None" then
+						all[name] = true
+					end
+				end
+				if next(all) then
+					pcall(pick.Set, all)
+				end
+			end
+		end
+
+		local huntingFruit = false
+		local function tick()
+			if K.Enabled ~= true then
+				return
+			end
+			if K.Weapon then
+				local weapon = v11.Flags.FarmWeapon
+				if weapon and weapon.Value ~= K.Weapon then
+					pcall(weapon.Set, K.Weapon)
+				end
+			end
+
+			local wantFruit = K.FruitFind == true and fruitSpawned()
+			if wantFruit then
+				if not huntingFruit then
+					huntingFruit = true
+					pickAllFruits()
+				end
+				setFlag("AutoFarmLevel", false)
+				setFlag("AutoFindFruit", true)
+			else
+				huntingFruit = false
+				if K.FruitFind == true then
+					setFlag("AutoFindFruit", false)
+				end
+				if K.Level == true then
+					local mode = v11.Flags.FarmMode
+					if mode and mode.Value ~= "Level" then
+						pcall(mode.Set, "Level")
+					end
+					setFlag("AutoFarmLevel", true)
+				elseif K.Level == false then
+					setFlag("AutoFarmLevel", false)
+				end
+			end
+
+			if K.StoreFruit ~= nil then
+				setFlag("AutoStoreFruit", K.StoreFruit == true)
+			end
+			if K.RandomFruit ~= nil then
+				setFlag("AutoRandomFruit", K.RandomFruit == true)
+			end
+			if K.Stats ~= nil then
+				setFlag("ZFStatKaitun", K.Stats == true)
+			end
+			if K.BlackScreen ~= nil then
+				setFlag("ZQBlack", K.BlackScreen == true)
+			end
+			for _, item in ipairs(AUTOS) do
+				if K[item[1]] ~= nil then
+					setAuto(item[2], K[item[1]] == true)
+				end
+			end
+		end
+
+		task.spawn(function()
+			task.wait(8) -- let the engine finish building and loading its saved config
+			say("running")
+			while v11.Gui.Parent do
+				local ok, err = pcall(tick)
+				if not ok then
+					say("tick error: " .. tostring(err))
+				end
+				task.wait(3) -- re-asserted every few seconds, so dying or a manual toggle cannot leave the hub idle
+			end
+		end)
+	end
+end
+
+do
+	-- Turn Everything Off / Unload, placed in Settings > Utility.
+	local section = v11:AddTab({ Name = "Settings" }):AddSection({ Name = "Utility", Desc = "AFK, rejoin, screen", Icon = "settings" })
+
+	khangHub.Button(section, "Turn Everything Off", "Tắt Mọi Tính Năng", "Stops every auto and switches off every toggle that is on", function()
+		local K = getgenv().KhangKaitun
+		if type(K) == "table" then
+			K.Enabled = false -- otherwise Kaitun would switch them on again
+		end
+		pcall(khangHub.StopAll)
+		for _, control in pairs(v11.Flags) do
+			if control.Kind == "Toggle" and control.Value == true then
+				pcall(control.Set, false)
+			end
+		end
+		khangHub.Notify("Khang Hub", "Everything is off")
+	end)
+
+	khangHub.Button(section, "Unload Khang Hub", "Gỡ Khang Hub", "Stops everything and closes the hub", function()
+		local K = getgenv().KhangKaitun
+		if type(K) == "table" then
+			K.Enabled = false
+		end
+		pcall(khangHub.StopAll)
+		task.defer(function()
+			pcall(v11.Destroy)
+			getgenv().__KhangHubBfZ = nil
+		end)
+	end)
 end
 
 			do
