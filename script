@@ -297,11 +297,12 @@ local function registerTheme(lib)
 	theme.Font.Bold = Enum.Font.GothamBold
 	theme.Font.ExtraBold = Enum.Font.GothamBlack
 	theme.Font.SliderValue = Enum.Font.GothamBold
-	theme.BackgroundTransparency = 0.1
+	theme.BackgroundTransparency = 0
 
 	lib.Themes.KhangBlackCyan = theme
 	lib.Default.Theme = "KhangBlackCyan"
 	lib.Default.TabSize = SETTINGS.TabWidth
+	return theme
 end
 
 local function findGui()
@@ -338,24 +339,11 @@ local function decorate(win, rw, gui)
 		corner.CornerRadius = UDim.new(0, 14)
 	end
 
-	local stroke = newInstance("UIStroke", {
-		Thickness = 2,
+	newInstance("UIStroke", {
+		Thickness = 1,
 		ApplyStrokeMode = Enum.ApplyStrokeMode.Border,
-		Color = Color3.new(1, 1, 1),
+		Color = Color3.fromRGB(0, 160, 170),
 	}, window)
-	local gradient = newInstance("UIGradient", {
-		Color = ColorSequence.new({
-			ColorSequenceKeypoint.new(0, Color3.fromRGB(0, 255, 255)),
-			ColorSequenceKeypoint.new(0.35, Color3.fromRGB(0, 140, 160)),
-			ColorSequenceKeypoint.new(0.7, Color3.fromRGB(0, 200, 220)),
-			ColorSequenceKeypoint.new(1, Color3.fromRGB(0, 255, 255)),
-		}),
-	}, stroke)
-	table.insert(win.Connections, RunService.Heartbeat:Connect(function(dt)
-		if window.Visible then
-			gradient.Rotation = (gradient.Rotation + dt * 45) % 360
-		end
-	end))
 
 	local comps = window:FindFirstChild("Components")
 	local top = comps and comps:FindFirstChild("TopBar")
@@ -547,7 +535,7 @@ function UI.CreateWindow(cfg)
 	cfg = cfg or {}
 
 	local lib, hasSelect = loadRedz()
-	registerTheme(lib)
+	local theme = registerTheme(lib)
 
 	local rw = lib:MakeWindow({
 		Title = SETTINGS.Title,
@@ -567,6 +555,8 @@ function UI.CreateWindow(cfg)
 		Index = {},
 		Language = cfg.Language or "English",
 		Raw = rw,
+		Lib = lib,
+		Theme = theme,
 	}
 
 	local headers = {}
@@ -579,6 +569,106 @@ function UI.CreateWindow(cfg)
 	end
 
 	-- Look first (so tab buttons get ordered), then the Info tab.
+	-- Custom look, driven from the Settings tab (win.CustomUI).
+	local custom = {}
+	win.CustomUI = custom
+	local function currentWindow()
+		return gui:FindFirstChild("Window")
+	end
+	function custom.Window()
+		return currentWindow()
+	end
+	function custom.SetAccent(r, g, b)
+		local color = Color3.fromRGB(r, g, b)
+		if win.Theme then
+			local c = win.Theme.Colors
+			c.Primary = color
+			c.ScrollBar = color
+			c.Border.Holding = color
+			pcall(function()
+				lib:SetTheme(win.Theme.Name)
+			end)
+		end
+		for _, h in ipairs(headers) do
+			pcall(function()
+				h.label.TextColor3 = color
+			end)
+		end
+		local window = currentWindow()
+		local stroke = window and window:FindFirstChildOfClass("UIStroke")
+		if stroke then
+			stroke.Color = color
+		end
+	end
+	function custom.SetTransparency(alpha)
+		if win.Theme then
+			win.Theme.BackgroundTransparency = alpha
+			pcall(function()
+				lib:SetTheme(win.Theme.Name)
+			end)
+		end
+	end
+	function custom.SetSize(width, height)
+		local window = currentWindow()
+		if window then
+			window.Size = UDim2.fromOffset(width, height)
+		end
+	end
+	function custom.SetScale(scale)
+		local window = currentWindow()
+		if not window then
+			return
+		end
+		local ui = window:FindFirstChild("KhangScale")
+		if not ui then
+			ui = newInstance("UIScale", { Name = "KhangScale" }, window)
+		end
+		ui.Scale = scale
+	end
+	function custom.SetCorner(px)
+		local window = currentWindow()
+		if not window then
+			return
+		end
+		local corner = window:FindFirstChildOfClass("UICorner")
+		if corner then
+			corner.CornerRadius = UDim.new(0, px)
+		end
+		local image = window:FindFirstChild("KhangBackground")
+		local imageCorner = image and image:FindFirstChildOfClass("UICorner")
+		if imageCorner then
+			imageCorner.CornerRadius = UDim.new(0, px)
+		end
+	end
+	-- id: an asset number or "rbxassetid://number" of a picture you may use; empty removes it
+	function custom.SetBackground(id, opacity)
+		local window = currentWindow()
+		if not window then
+			return
+		end
+		local image = window:FindFirstChild("KhangBackground")
+		local digits = string.match(tostring(id or ""), "%d+")
+		if not digits then
+			if image then
+				image:Destroy()
+			end
+			return
+		end
+		if not image then
+			image = newInstance("ImageLabel", {
+				Name = "KhangBackground",
+				ZIndex = 0,
+				BackgroundTransparency = 1,
+				ScaleType = Enum.ScaleType.Crop,
+				Size = UDim2.fromScale(1, 1),
+			}, window)
+			local corner = window:FindFirstChildOfClass("UICorner")
+			newInstance("UICorner", { CornerRadius = corner and corner.CornerRadius or UDim.new(0, 14) }, image)
+		end
+		image.Image = "rbxassetid://" .. digits
+		image.ImageTransparency = 1 - math.clamp((tonumber(opacity) or 30) / 100, 0, 1)
+	end
+
 	local okLook, errLook = pcall(decorate, win, rw, gui)
 	if not okLook then
 		warnOnce("decorate", "look not applied: " .. tostring(errLook))
@@ -30627,6 +30717,7 @@ return UI
 										{ "Config", "Save, load, share", "settings" },
 										{ "Utility", "AFK, rejoin, screen", "settings" },
 										{ "Menus", "Game menus anywhere", "tag" },
+										{ "Custom UI", "Colors, background, size", "settings" },
 									},
 								},
 							},
@@ -51152,6 +51243,28 @@ end)
 						end
 
 						local khangLoader = getgenv().KhangLoader
+if not khangLoader and getgenv().KhangHubUrl then
+local url = getgenv().KhangHubUrl
+local function ser(value, depth)
+local kind = type(value)
+if kind == "string" then
+return string.format("%q", value)
+elseif kind == "number" or kind == "boolean" then
+return tostring(value)
+elseif kind == "table" and depth < 6 then
+local parts = {}
+for key, item in pairs(value) do
+local name = type(key) == "string" and string.format("[%q]", key) or "[" .. tostring(key) .. "]"
+table.insert(parts, name .. "=" .. ser(item, depth + 1))
+end
+return "{" .. table.concat(parts, ",") .. "}"
+end
+return "nil"
+end
+local config = getgenv().Configs or getgenv().KhangKaitun
+local prefix = type(config) == "table" and ("getgenv().Configs = " .. ser(config, 0) .. "; ") or ""
+khangLoader = 'repeat task.wait() until game:IsLoaded() and game.Players.LocalPlayer; ' .. prefix .. 'getgenv().KhangHubUrl = "' .. url .. '"; loadstring(game:HttpGet("' .. url .. '"))()'
+end
 
 						if khangLoader then
 							if not queueOnTeleport then
@@ -51531,19 +51644,200 @@ do
 end
 
 do
-	-- Kaitun: reads getgenv().KhangKaitun (table at the top of this file) and keeps the matching engine autos on.
-	-- The engine's own stack decides the order between autos; this only turns them on and keeps them on.
-	local K = getgenv().KhangKaitun
-	if type(K) == "table" and K.Enabled == true then
+	-- Turn Everything Off / Unload, placed in Settings > Utility.
+	local section = v11:AddTab({ Name = "Settings" }):AddSection({ Name = "Utility", Desc = "AFK, rejoin, screen", Icon = "settings" })
+
+	khangHub.Button(section, "Turn Everything Off", "Tắt Mọi Tính Năng", "Stops every auto and switches off every toggle that is on", function()
+		local K = getgenv().Configs or getgenv().KhangKaitun
+		if type(K) == "table" then
+			K.Enabled = false -- otherwise Kaitun would switch them on again
+		end
+		pcall(khangHub.StopAll)
+		for _, control in pairs(v11.Flags) do
+			if control.Kind == "Toggle" and control.Value == true then
+				pcall(control.Set, false)
+			end
+		end
+		khangHub.Notify("Khang Hub", "Everything is off")
+	end)
+
+	khangHub.Button(section, "Unload Khang Hub", "Gỡ Khang Hub", "Stops everything and closes the hub", function()
+		local K = getgenv().Configs or getgenv().KhangKaitun
+		if type(K) == "table" then
+			K.Enabled = false
+		end
+		pcall(khangHub.StopAll)
+		if getgenv().KhangPerf then
+			pcall(getgenv().KhangPerf.Stop)
+		end
+		task.defer(function()
+			pcall(v11.Destroy)
+			getgenv().__KhangHubBfZ = nil
+		end)
+	end)
+end
+
+do
+	-- Performance and the Discord report, in Settings > Utility.
+	local HttpService = game:GetService("HttpService")
+	local section = v11:AddTab({ Name = "Settings" }):AddSection({ Name = "Utility", Desc = "AFK, rejoin, screen", Icon = "settings" })
+
+	khangHub.Add(section, "Toggle", {
+		Name = "Low Graphics",
+		Vietnamese = "Đồ Họa Thấp",
+		Desc = "Quality 1, no shadows, flat materials (rejoin to undo)",
+		Flag = "KhangLowGfx",
+		Default = true,
+		Callback = function(on)
+			if on and getgenv().KhangPerf then
+				pcall(getgenv().KhangPerf.Low)
+			end
+		end,
+	})
+	khangHub.Add(section, "Toggle", {
+		Name = "Remove Effects",
+		Vietnamese = "Xóa Hiệu Ứng",
+		Desc = "Switches off particles, trails and beams (rejoin to undo)",
+		Flag = "KhangNoFx",
+		Default = true,
+		Callback = function(on)
+			if on and getgenv().KhangPerf then
+				pcall(getgenv().KhangPerf.Fx)
+			end
+		end,
+	})
+	khangHub.Add(section, "Toggle", {
+		Name = "Plastic Gray (fix lag)",
+		Vietnamese = "Xám Nhựa (giảm lag)",
+		Desc = "Everything gray plastic, no textures or lights (rejoin to undo)",
+		Flag = "KhangGray",
+		Default = false,
+		Callback = function(on)
+			if on and getgenv().KhangPerf then
+				pcall(getgenv().KhangPerf.Gray)
+			end
+		end,
+	})
+	khangHub.Add(section, "Slider", {
+		Name = "FPS Cap",
+		Vietnamese = "Giới Hạn FPS",
+		Desc = "Lower is lighter on weak PCs",
+		Flag = "KhangFpsCap",
+		Min = 15,
+		Max = 120,
+		Step = 5,
+		Default = 30,
+		Callback = function(value)
+			if setfpscap then
+				pcall(setfpscap, value)
+			end
+		end,
+	})
+
+	-- Discord report (your own webhook link; nothing is sent unless you switch it on)
+	local requestFn = request or http_request or (syn and syn.request) or (fluxus and fluxus.request)
+	local lastReport = 0
+	local function validUrl(url)
+		return type(url) == "string"
+			and (string.find(url, "^https://discord%.com/api/webhooks/") ~= nil or string.find(url, "^https://discordapp%.com/api/webhooks/") ~= nil)
+	end
+	local function report(reason)
+		local urlControl = v11.Flags.KhangHookUrl
+		local url = urlControl and urlControl.Value
+		if not validUrl(url) then
+			khangHub.Notify("Webhook", "Paste a Discord webhook link first")
+			return
+		end
+		if not requestFn then
+			khangHub.Notify("Webhook", "This executor has no request function")
+			return
+		end
+		local function field(name, value)
+			return { name = name, value = tostring(value == nil and "?" or value), inline = true }
+		end
+		local body = HttpService:JSONEncode({
+			username = "Khang Hub",
+			embeds = {
+				{
+					title = "Khang Hub report",
+					description = reason,
+					color = 65535,
+					fields = {
+						field("Level", khangHub.GetData("Level")),
+						field("Fragments", khangHub.GetData("Fragments")),
+						field("Beli", khangHub.GetData("Beli")),
+						field("Sea", khangHub.GetSea()),
+					},
+					footer = { text = game:GetService("Players").LocalPlayer.Name },
+				},
+			},
+		})
+		local ok, result = pcall(requestFn, { Url = url, Method = "POST", Headers = { ["Content-Type"] = "application/json" }, Body = body })
+		if not ok then
+			khangHub.Notify("Webhook", tostring(result))
+		end
+	end
+
+	khangHub.Add(section, "Toggle", {
+		Name = "Discord Report",
+		Vietnamese = "Báo Cáo Discord",
+		Desc = "Sends level, fragments and beli to your webhook",
+		Flag = "KhangHookOn",
+		Default = false,
+	})
+	khangHub.Add(section, "TextBox", {
+		Name = "Webhook Link",
+		Vietnamese = "Link Webhook",
+		Desc = "https://discord.com/api/webhooks/...",
+		Flag = "KhangHookUrl",
+		Default = "",
+		Placeholder = "Paste your webhook link",
+	})
+	khangHub.Add(section, "Slider", {
+		Name = "Report Every (minutes)",
+		Vietnamese = "Báo Cáo Mỗi (phút)",
+		Flag = "KhangHookEvery",
+		Min = 1,
+		Max = 60,
+		Step = 1,
+		Default = 10,
+	})
+	khangHub.Button(section, "Send Test Report", "Gửi Thử Báo Cáo", nil, function()
+		task.spawn(report, "Test report")
+	end)
+
+	task.spawn(function()
+		while v11.Gui.Parent do
+			task.wait(20)
+			local on = v11.Flags.KhangHookOn
+			local every = v11.Flags.KhangHookEvery
+			if on and on.Value == true and os.clock() - lastReport >= (every and every.Value or 10) * 60 then
+				lastReport = os.clock()
+				pcall(report, "Scheduled report")
+			end
+		end
+	end)
+end
+
+do
+	-- Kaitun, written in the style of the realkid config (getgenv().Configs), or getgenv().KhangKaitun.
+	-- It only switches on engine features that exist; anything else in the table is reported and ignored.
+	-- The engine's own stack orders the autos; this keeps them on, and puts fruit pick-up before leveling.
+	local K = getgenv().Configs or getgenv().KhangKaitun
+	if type(K) == "table" and K.Enabled ~= false then
 		local CollectionService = game:GetService("CollectionService")
 		local function say(message)
 			warn("[Kaitun] " .. message)
 		end
 
-		for _, key in ipairs({ "Team", "GetItems", "BuyHaki", "Godhuman", "CDK", "TTK", "Saber" }) do
-			if K[key] ~= nil then
+		local Q = type(K.Quest) == "table" and K.Quest or {}
+		for _, key in ipairs({ "GetMelee", "Sword", "Gun", "Auto Active Race V4", "Hop Fruits", "Hop Near", "Team" }) do
+			if K[key] ~= nil and K[key] ~= false then
 				say(key .. " is not available in this build and is ignored.")
 			end
+		end
+		if Q["RGB Haki"] then
+			say("RGB Haki is not available in this build and is ignored.")
 		end
 
 		local function setFlag(name, value)
@@ -51568,21 +51862,21 @@ do
 			say("auto not found: " .. name)
 		end
 
-		local AUTOS = {
-			{ "Sea2", "Auto Unlock Sea 2" },
-			{ "Sea3", "Auto Unlock Sea 3" },
-			{ "RaceV2V3", "Auto Race V2 V3" },
-			{ "Ghoul", "Auto Get Ghoul" },
-			{ "Cyborg", "Auto Get Cyborg" },
-			{ "OneClickV4", "One Click Kaitun V4" },
-			{ "CastleRaid", "Auto Castle Raid" },
-			{ "Factory", "Auto Factory" },
-			{ "EliteHunter", "Auto Elite Hunter" },
-			{ "Raid", "Auto Raid" },
-			{ "AllBosses", "Auto All Bosses" },
-			{ "Chests", "Auto Chest" },
-			{ "Berries", "Auto Berry" },
-		}
+		-- what the table asks for, as engine auto names
+		local want = { ["Auto Unlock Sea 2"] = true, ["Auto Unlock Sea 3"] = true }
+		if Q["Evo Race V1"] or Q["Evo Race V2"] then
+			want["Auto Race V2 V3"] = true
+		end
+		if Q["Pull Lerver"] or Q["Pull Lever"] then
+			want["Auto Temple Of Time"] = true
+		end
+		if type(K.Autos) == "table" then
+			for name, on in pairs(K.Autos) do
+				if on == true then
+					want[name] = true
+				end
+			end
+		end
 
 		-- world fruits are the instances tagged "Fruit" (the tag the engine's own finder uses)
 		local function fruitSpawned()
@@ -51605,19 +51899,43 @@ do
 			end
 		end
 
-		local huntingFruit = false
-		local function tick()
-			if K.Enabled ~= true then
-				return
-			end
-			if K.Weapon then
-				local weapon = v11.Flags.FarmWeapon
-				if weapon and weapon.Value ~= K.Weapon then
-					pcall(weapon.Set, K.Weapon)
+		local function applyOnce()
+			if type(K["FPS Limit"]) == "number" then
+				local control = v11.Flags.KhangFpsCap
+				if control then
+					pcall(control.Set, math.clamp(K["FPS Limit"], 15, 120))
 				end
 			end
+			if K["Boost FPS"] ~= nil then
+				setFlag("KhangLowGfx", K["Boost FPS"] == true)
+				setFlag("KhangNoFx", K["Boost FPS"] == true)
+			end
+			local hook = K.Webhook
+			if type(hook) == "table" and type(hook.URL) == "string" and hook.URL ~= "" then
+				local url = v11.Flags.KhangHookUrl
+				local every = v11.Flags.KhangHookEvery
+				if url then
+					pcall(url.Set, hook.URL)
+				end
+				if every then
+					pcall(every.Set, math.clamp(math.floor((tonumber(hook.Interval) or 600) / 60 + 0.5), 1, 60))
+				end
+				setFlag("KhangHookOn", true)
+			end
+		end
 
-			local wantFruit = K.FruitFind == true and fruitSpawned()
+		local huntingFruit = false
+		local function tick()
+			if K.Enabled == false then
+				return
+			end
+			local weapon = v11.Flags.FarmWeapon
+			local wantWeapon = K.Weapon or "Melee"
+			if weapon and weapon.Value ~= wantWeapon then
+				pcall(weapon.Set, wantWeapon)
+			end
+
+			local wantFruit = K["Collect Fruits"] ~= false and fruitSpawned()
 			if wantFruit then
 				if not huntingFruit then
 					huntingFruit = true
@@ -51627,42 +51945,27 @@ do
 				setFlag("AutoFindFruit", true)
 			else
 				huntingFruit = false
-				if K.FruitFind == true then
-					setFlag("AutoFindFruit", false)
-				end
-				if K.Level == true then
+				setFlag("AutoFindFruit", false)
+				if K.Level ~= false then
 					local mode = v11.Flags.FarmMode
 					if mode and mode.Value ~= "Level" then
 						pcall(mode.Set, "Level")
 					end
 					setFlag("AutoFarmLevel", true)
-				elseif K.Level == false then
-					setFlag("AutoFarmLevel", false)
 				end
 			end
 
-			if K.StoreFruit ~= nil then
-				setFlag("AutoStoreFruit", K.StoreFruit == true)
-			end
-			if K.RandomFruit ~= nil then
-				setFlag("AutoRandomFruit", K.RandomFruit == true)
-			end
-			if K.Stats ~= nil then
-				setFlag("ZFStatKaitun", K.Stats == true)
-			end
-			if K.BlackScreen ~= nil then
-				setFlag("ZQBlack", K.BlackScreen == true)
-			end
-			for _, item in ipairs(AUTOS) do
-				if K[item[1]] ~= nil then
-					setAuto(item[2], K[item[1]] == true)
-				end
+			setFlag("AutoStoreFruit", K["Store Fruits"] ~= false)
+			setFlag("ZFStatKaitun", K["Auto Stats"] ~= false)
+			for name in pairs(want) do
+				setAuto(name, true)
 			end
 		end
 
 		task.spawn(function()
 			task.wait(8) -- let the engine finish building and loading its saved config
 			say("running")
+			pcall(applyOnce)
 			while v11.Gui.Parent do
 				local ok, err = pcall(tick)
 				if not ok then
@@ -51675,34 +51978,116 @@ do
 end
 
 do
-	-- Turn Everything Off / Unload, placed in Settings > Utility.
-	local section = v11:AddTab({ Name = "Settings" }):AddSection({ Name = "Utility", Desc = "AFK, rejoin, screen", Icon = "settings" })
+	-- Save the config when leaving (player removal, teleport/hop, window close). Autosave keeps saving on every change.
+	local Players = game:GetService("Players")
+	local lp = Players.LocalPlayer
+	local function saveNow()
+		pcall(v11.Save, "Khang")
+	end
+	table.insert(v11.Connections, Players.PlayerRemoving:Connect(function(player)
+		if player == lp then
+			saveNow()
+		end
+	end))
+	table.insert(v11.Connections, lp.OnTeleport:Connect(saveNow))
+	v11.Gui.Destroying:Connect(saveNow)
+end
 
-	khangHub.Button(section, "Turn Everything Off", "Tắt Mọi Tính Năng", "Stops every auto and switches off every toggle that is on", function()
-		local K = getgenv().KhangKaitun
-		if type(K) == "table" then
-			K.Enabled = false -- otherwise Kaitun would switch them on again
-		end
-		pcall(khangHub.StopAll)
-		for _, control in pairs(v11.Flags) do
-			if control.Kind == "Toggle" and control.Value == true then
-				pcall(control.Set, false)
-			end
-		end
-		khangHub.Notify("Khang Hub", "Everything is off")
-	end)
+do
+	-- Custom UI: accent color, window transparency, size, scale, corner and a background picture of your own.
+	local custom = v11.CustomUI
+	local window = custom and custom.Window()
+	if custom and window then
+		local section = v11:AddTab({ Name = "Settings" }):AddSection({ Name = "Custom UI", Desc = "Colors, background, size", Icon = "settings" })
+		local PRESETS = {
+			Cyan = { 0, 255, 255 },
+			Blue = { 60, 130, 255 },
+			Purple = { 150, 110, 255 },
+			Pink = { 255, 100, 190 },
+			Green = { 70, 230, 120 },
+			Orange = { 255, 150, 60 },
+			Red = { 255, 80, 80 },
+			White = { 235, 235, 240 },
+		}
+		local rgb = { 0, 255, 255 }
+		local size = { window.Size.X.Offset > 0 and window.Size.X.Offset or 550, window.Size.Y.Offset > 0 and window.Size.Y.Offset or 380 }
+		local bg = { id = "", opacity = 30 }
 
-	khangHub.Button(section, "Unload Khang Hub", "Gỡ Khang Hub", "Stops everything and closes the hub", function()
-		local K = getgenv().KhangKaitun
-		if type(K) == "table" then
-			K.Enabled = false
+		local function control(flag)
+			return v11.Flags[flag]
 		end
-		pcall(khangHub.StopAll)
-		task.defer(function()
-			pcall(v11.Destroy)
-			getgenv().__KhangHubBfZ = nil
+		local function slider(name, vietnamese, flag, min, max, default, callback)
+			khangHub.Add(section, "Slider", { Name = name, Vietnamese = vietnamese, Flag = flag, Min = min, Max = max, Step = 1, Default = default, Callback = callback })
+		end
+
+		khangHub.Add(section, "Dropdown", {
+			Name = "Accent Preset",
+			Vietnamese = "Màu Nhấn Có Sẵn",
+			Desc = "Sets the three sliders below",
+			Flag = "KhangAccent",
+			Options = { "Cyan", "Blue", "Purple", "Pink", "Green", "Orange", "Red", "White" },
+			Default = "Cyan",
+			Callback = function(name)
+				local preset = PRESETS[name]
+				if preset then
+					for i, flag in ipairs({ "KhangAccentR", "KhangAccentG", "KhangAccentB" }) do
+						local c = control(flag)
+						if c then
+							pcall(c.Set, preset[i])
+						end
+					end
+				end
+			end,
+		})
+		for i, item in ipairs({ { "Accent Red", "Đỏ", "KhangAccentR" }, { "Accent Green", "Xanh Lá", "KhangAccentG" }, { "Accent Blue", "Xanh Dương", "KhangAccentB" } }) do
+			slider(item[1], item[2], item[3], 0, 255, rgb[i], function(value)
+				rgb[i] = value
+				custom.SetAccent(rgb[1], rgb[2], rgb[3])
+			end)
+		end
+		slider("Window Transparency (%)", "Độ Trong Suốt (%)", "KhangTransparency", 0, 60, 0, function(value)
+			custom.SetTransparency(value / 100)
 		end)
-	end)
+		slider("Window Width", "Chiều Rộng", "KhangWidth", 380, 1100, size[1], function(value)
+			size[1] = value
+			custom.SetSize(size[1], size[2])
+		end)
+		slider("Window Height", "Chiều Cao", "KhangHeight", 240, 700, size[2], function(value)
+			size[2] = value
+			custom.SetSize(size[1], size[2])
+		end)
+		slider("UI Scale (%)", "Tỉ Lệ Giao Diện (%)", "KhangScale", 50, 150, 100, function(value)
+			custom.SetScale(value / 100)
+		end)
+		slider("Corner Radius", "Bo Góc", "KhangCorner", 0, 24, 14, function(value)
+			custom.SetCorner(value)
+		end)
+		khangHub.Add(section, "TextBox", {
+			Name = "Background Image ID",
+			Vietnamese = "ID Ảnh Nền",
+			Desc = "Asset number of a picture you may use; empty removes it",
+			Flag = "KhangBgId",
+			Default = "",
+			Placeholder = "rbxassetid number",
+			Callback = function(text)
+				bg.id = text
+				custom.SetBackground(bg.id, bg.opacity)
+			end,
+		})
+		slider("Background Opacity (%)", "Độ Đậm Ảnh Nền (%)", "KhangBgOpacity", 0, 100, bg.opacity, function(value)
+			bg.opacity = value
+			custom.SetBackground(bg.id, bg.opacity)
+		end)
+		khangHub.Button(section, "Reset Custom UI", "Đặt Lại Giao Diện", "Back to the default look", function()
+			local defaults = { KhangAccent = "Cyan", KhangAccentR = 0, KhangAccentG = 255, KhangAccentB = 255, KhangTransparency = 0, KhangWidth = size[1], KhangHeight = size[2], KhangScale = 100, KhangCorner = 14, KhangBgId = "", KhangBgOpacity = 30 }
+			for flag, value in pairs(defaults) do
+				local c = control(flag)
+				if c then
+					pcall(c.Set, value)
+				end
+			end
+		end)
+	end
 end
 
 			do
@@ -68198,7 +68583,10 @@ end
 					return tbl33.JoinMany(v22)
 				end
 
-				khangHub.HopTo = tbl33.HopTo
+				-- the server-list backend of the original script is gone: report "no server" so hunt.Hop falls back to random public servers
+khangHub.HopTo = function()
+	return false
+end
 
 				khangHub.HopApi = {
 					Data = tbl31,
